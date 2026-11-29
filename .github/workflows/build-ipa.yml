@@ -36,7 +36,7 @@ jobs:
         run: |
           xcodebuild -version
           xcrun -sdk iphoneos --show-sdk-version
-          go version
+          go version || echo "go 尚未安装，构建脚本会用 brew 装"
 
       # 原生依赖 (FFmpeg/iSH/LAME/rclone/rootfs) 是全流程最慢的部分，
       # 产物全部落在 deps/ 下的固定目录，源码不变时直接复用。
