@@ -43,7 +43,11 @@ command -v brew >/dev/null || { echo "错误: 未找到 Homebrew。" >&2; exit 1
 echo "==> 安装 Homebrew 依赖…"
 # meson 也走 brew：Homebrew 的 Python 是 externally-managed (PEP 668)，
 # pip3 install 会直接报错中断构建。
-brew install ninja llvm lld libarchive pkg-config go meson
+brew install ninja llvm lld libarchive pkg-config meson
+# Go 必须用 1.25.x：rclone 的间接依赖 go-json-experiment/json (2025-08 快照)
+# 和 Go 1.26+ 标准库的 json v2 API 对不上（undefined: json.SkipFunc）。
+# CI 里由 workflow 的 setup-go 提供 1.25；本地没有 go 时才用 brew 装。
+command -v go >/dev/null || brew install go
 export PATH="/opt/homebrew/opt/llvm/bin:/opt/homebrew/opt/libarchive/bin:$PATH"
 
 # Metal Toolchain 是独立组件；缺失时构建仍能成功，但 FFmpeg 会静默丢掉
