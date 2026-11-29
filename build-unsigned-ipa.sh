@@ -78,6 +78,9 @@ echo "==> [4/5] Alpine rootfs…"
 ./deps/prepare_alpine_rootfs.sh     # → deps/resources/alpine-rootfs.zip
 
 echo "==> [5/5] rclone (iOS XCFramework)…"
+# rclone 的依赖 go-json-experiment/json 需要标准库的 json v2 实验 API，
+# 不开 GOEXPERIMENT=jsonv2 会报 undefined: json.SkipFunc 等错误。
+export GOEXPERIMENT=jsonv2
 ./deps/build_rclone_ios.sh          # → deps/frameworks/Rclone.xcframework
 
 # ---------------------------------------------------------------------------
