@@ -43,7 +43,7 @@ command -v brew >/dev/null || { echo "错误: 未找到 Homebrew。" >&2; exit 1
 echo "==> 安装 Homebrew 依赖…"
 # meson 也走 brew：Homebrew 的 Python 是 externally-managed (PEP 668)，
 # pip3 install 会直接报错中断构建。
-brew install ninja llvm libarchive pkg-config go meson
+brew install ninja llvm lld libarchive pkg-config go meson
 export PATH="/opt/homebrew/opt/llvm/bin:/opt/homebrew/opt/libarchive/bin:$PATH"
 
 # Metal Toolchain 是独立组件；缺失时构建仍能成功，但 FFmpeg 会静默丢掉
