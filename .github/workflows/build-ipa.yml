@@ -32,11 +32,20 @@ jobs:
         with:
           xcode-version: latest-stable
 
+      # Go 必须钉 1.25.x：rclone 的间接依赖 go-json-experiment/json
+      # (2025-08 快照) 与 Go 1.26+ 标准库 json v2 API 不兼容，
+      # 用 runner 自带的最新 Go 会报 undefined: json.SkipFunc。
+      - name: 安装 Go 1.25
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.25'
+          cache: false
+
       - name: 环境信息
         run: |
           xcodebuild -version
           xcrun -sdk iphoneos --show-sdk-version
-          go version || echo "go 尚未安装，构建脚本会用 brew 装"
+          go version
 
       # 原生依赖 (FFmpeg/iSH/LAME/rclone/rootfs) 是全流程最慢的部分，
       # 产物全部落在 deps/ 下的固定目录，源码不变时直接复用。
