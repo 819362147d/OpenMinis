@@ -11,6 +11,20 @@ enum SharedContainerStore {
         UserDefaults(suiteName: appGroupID)
     }
 
+    /// App Group container, or a private fallback directory when the current
+    /// provisioning profile does not include the app group (e.g. re-signed /
+    /// sideloaded builds, where `containerURL` returns nil). Added so the app
+    /// can launch instead of crashing on a force-unwrapped nil container.
+    static var containerOrFallback: URL {
+        if let url = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupID) {
+            return url
+        }
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+        let dir = base.appendingPathComponent("MinisAppGroupFallback", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }
+
     /// Directory in the shared container for transferring attachment files.
     static var sharedFileDirectory: URL? {
         FileManager.default
