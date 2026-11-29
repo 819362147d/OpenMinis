@@ -41,11 +41,10 @@ command -v brew >/dev/null || { echo "错误: 未找到 Homebrew。" >&2; exit 1
 #    meson: 构建 iSH;  go >= 1.25: 构建 rclone
 # ---------------------------------------------------------------------------
 echo "==> 安装 Homebrew 依赖…"
-brew install ninja llvm libarchive pkg-config go
-
-echo "==> 安装 Meson…"
-pip3 install --user meson || pip3 install meson
-export PATH="$HOME/.local/bin:/opt/homebrew/opt/llvm/bin:/opt/homebrew/opt/libarchive/bin:$PATH"
+# meson 也走 brew：Homebrew 的 Python 是 externally-managed (PEP 668)，
+# pip3 install 会直接报错中断构建。
+brew install ninja llvm libarchive pkg-config go meson
+export PATH="/opt/homebrew/opt/llvm/bin:/opt/homebrew/opt/libarchive/bin:$PATH"
 
 # Metal Toolchain 是独立组件；缺失时构建仍能成功，但 FFmpeg 会静默丢掉
 # Metal 版 yadif_videotoolbox 去隔行滤镜。下载失败不中断构建。
