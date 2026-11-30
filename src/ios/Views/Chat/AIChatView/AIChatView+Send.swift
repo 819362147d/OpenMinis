@@ -35,7 +35,13 @@ extension AIChatView {
     }
 
     var canEnqueue: Bool {
-        vm.isProcessing && (!vm.inputText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || voiceOwesText)
+        // [fix2] A file-only message must be queueable while a turn runs,
+        // exactly like text: otherwise the button renders blue (canSend counts
+        // a ready attachment) but the tap hits send()'s !isProcessing guard
+        // and dies silently with no bubble. enqueuePrompt + the queue drain
+        // already handle attachments, so only this gate was missing.
+        let hasReadyAttachment = vm.attachments.contains { $0.loadState == .ready }
+        return vm.isProcessing && (!vm.inputText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || hasReadyAttachment || voiceOwesText)
     }
 
     /// [T-voice-send-waits-for-asr] Voice mode has captured speech that is not
