@@ -1,0 +1,3 @@
+#!/bin/sh
+# lsvps — list files waiting on the VPS channel (alias of `getvps` list mode)
+exec getvps
