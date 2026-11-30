@@ -37,14 +37,16 @@ pcre2=10.43-r0
 openssh-client-default=9.9_p2-r0
 openssh-client-common=9.9_p2-r0
 "
-# Everyday tooling for the GitHub flow (repo versions float on purpose).
-EXTRA_PKGS="git github-cli"
+# Everyday tooling (repo versions float on purpose): GitHub flow, the
+# video pipeline (ffmpeg is the guest-side binary — the app's bundled
+# FFmpeg frameworks do not put ffmpeg in the shell), downloads, JSON.
+EXTRA_PKGS="git github-cli ffmpeg curl jq zip unzip nano yt-dlp"
 
 installed_version() {
   awk -v p="$1" '/^P:/ { n = substr($0, 3) } /^V:/ { if (n == p) { print substr($0, 3); exit } }' /lib/apk/db/installed 2>/dev/null
 }
 
-echo "🚀 首次启动自动安装：AOJIT 全速包 + git + gh"
+echo "🚀 首次启动自动安装：AOJIT 全速包 + git/gh + ffmpeg + 常用 CLI"
 echo "… apk update"
 apk update >/dev/null 2>&1 || { echo "✗ apk update 失败（网络？），下次打开终端自动重试"; exit 1; }
 

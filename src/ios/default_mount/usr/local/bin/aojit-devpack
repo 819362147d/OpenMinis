@@ -1,0 +1,15 @@
+#!/bin/sh
+# aojit-devpack — optional native toolchain, on demand only.
+# NOT part of first-launch bootstrap: build-base is ~200 MB and compiling
+# under iSH emulation is slow, so it installs only when the user asks.
+# Usage: aojit-devpack
+set -u
+echo "… 安装原生编译工具链（build-base + python3-dev，约 200 MB）"
+apk update >/dev/null 2>&1 || { echo "✗ apk update 失败（网络？）"; exit 1; }
+if apk add --no-cache build-base python3-dev; then
+  echo "✓ 工具链就绪：gcc / g++ / make / python3-dev"
+  gcc --version | head -1
+else
+  echo "✗ 安装失败，重跑 aojit-devpack 可续"
+  exit 1
+fi
