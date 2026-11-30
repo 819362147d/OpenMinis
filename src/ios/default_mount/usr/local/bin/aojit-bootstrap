@@ -1,0 +1,91 @@
+#!/bin/sh
+# aojit-bootstrap — first-launch auto-installer (fix4, merged edition)
+#
+# Installs every user-installable AOJIT module at EXACTLY the build its
+# AOT image was recorded from (see AOJITSettingsView catalog), plus git
+# and the GitHub CLI, then verifies each installed version against the
+# pin. Success writes ~/.minis-bootstrap/done so it never runs again;
+# any failure leaves the flag unset and the next interactive shell
+# retries. Safe to run by hand at any time: `aojit-bootstrap`.
+set -u
+
+STATE="$HOME/.minis-bootstrap"
+DONE="$STATE/done"
+LOCK="$STATE/lock"
+mkdir -p "$STATE"
+
+if [ -e "$DONE" ]; then
+  echo "✓ AOJIT 全家桶已安装（aojit-bootstrap 已完成过）"
+  exit 0
+fi
+if ! mkdir "$LOCK" 2>/dev/null; then
+  echo "… aojit-bootstrap 正在另一个会话里运行，跳过"
+  exit 0
+fi
+trap 'rmdir "$LOCK" 2>/dev/null' EXIT INT TERM
+
+# name=version pins — one per AOJIT catalog entry with an apkSpec.
+AOJIT_PINS="
+python3=3.12.15-r0
+nodejs=22.23.2-r0
+py3-pillow=11.0.0-r0
+py3-numpy=2.1.3-r0
+libwebp=1.4.0-r0
+libjpeg-turbo=3.0.4-r0
+sqlite-libs=3.48.0-r4
+pcre2=10.43-r0
+openssh-client-default=9.9_p2-r0
+openssh-client-common=9.9_p2-r0
+"
+# Everyday tooling for the GitHub flow (repo versions float on purpose).
+EXTRA_PKGS="git github-cli"
+
+installed_version() {
+  awk -v p="$1" '/^P:/ { n = substr($0, 3) } /^V:/ { if (n == p) { print substr($0, 3); exit } }' /lib/apk/db/installed 2>/dev/null
+}
+
+echo "🚀 首次启动自动安装：AOJIT 全速包 + git + gh"
+echo "… apk update"
+apk update >/dev/null 2>&1 || { echo "✗ apk update 失败（网络？），下次打开终端自动重试"; exit 1; }
+
+# One transaction first (fast path); if any pin is unsatisfiable, fall
+# back to per-package installs so one bad pin cannot block the rest.
+# shellcheck disable=SC2086
+if apk add --no-cache $AOJIT_PINS $EXTRA_PKGS >/dev/null 2>&1; then
+  echo "✓ 整批安装完成"
+else
+  echo "… 整批安装未通过，改逐个安装"
+  for spec in $AOJIT_PINS $EXTRA_PKGS; do
+    # shellcheck disable=SC2086
+    apk add --no-cache "$spec" >/dev/null 2>&1 \
+      && echo "  ✓ $spec" || echo "  ✗ $spec（仓库可能已下线该版本）"
+  done
+fi
+
+fail=0
+for spec in $AOJIT_PINS; do
+  name=${spec%%=*}; want=${spec#*=}
+  have=$(installed_version "$name")
+  if [ "$have" = "$want" ]; then
+    echo "  ✓ $name $have（AOJIT 全速）"
+  else
+    echo "  ✗ $name 期望 $want，实际 ${have:-未安装}"
+    fail=1
+  fi
+done
+for name in $EXTRA_PKGS; do
+  if apk info -e "$name" >/dev/null 2>&1; then
+    echo "  ✓ $name $(installed_version "$name")"
+  else
+    echo "  ✗ $name 未安装"; fail=1
+  fi
+done
+
+if [ "$fail" -eq 0 ]; then
+  date > "$DONE" 2>/dev/null || touch "$DONE"
+  echo "🎉 全部就绪：AOJIT 每一项都是录制版本（全速），gh 已装好。"
+  echo "   GitHub 只剩一次登录：在终端跑 gh auth login，浏览器输设备码即可。"
+  exit 0
+fi
+echo "⚠ 有项目没到位，未写完成标记 — 下次打开终端会自动重试；也可手动跑 aojit-bootstrap"
+exit 1

@@ -1,8 +1,11 @@
 #!/bin/sh
-# getvps — Minis VPS file channel (fix3, private build)
-# Usage:
-#   getvps            list files on the VPS (interactive: type a number to fetch)
-#   getvps <name>     download /files/<name> from the VPS into ~/inbox
+# getvps v2 — Minis VPS file channel, performance edition (fix4)
+#   getvps              list files on the VPS (interactive: type a number)
+#   getvps <name>...    download one or more files, ONE sftp connection
+#   getvps all          download everything waiting on the VPS
+# One connection for the whole batch (single handshake), a 128 KiB sftp
+# buffer with 128 parallel requests, and `get -a` resume so a dropped
+# transfer continues instead of restarting. Falls back to scp per file.
 set -u
 
 VPS_USER="minis"
@@ -18,7 +21,7 @@ fi
 chmod 600 "$KEY" 2>/dev/null || true
 mkdir -p "$INBOX"
 
-if ! command -v scp >/dev/null 2>&1; then
+if ! command -v sftp >/dev/null 2>&1; then
   echo "… 首次使用，正在安装 openssh-client"
   apk add --no-cache openssh-client >/dev/null 2>&1 || {
     echo "✗ openssh-client 安装失败，检查网络后重试"; exit 1; }
@@ -27,28 +30,55 @@ fi
 SSHOPTS="-i $KEY -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$KNOWN -o ConnectTimeout=20 -o BatchMode=yes"
 
 list_files() {
-  # Prints "name" lines only (sftp ls -1), empty on failure
   echo "ls -1 /files" | sftp $SSHOPTS -b - "$VPS_USER@$VPS_HOST" 2>/dev/null \
     | grep -v '^sftp>' | grep -v '^$' | sed 's|^/files/||'
 }
 
-fetch_one() {
-  name="$1"
-  echo "… 正在从 VPS 取 $name"
-  if scp $SSHOPTS "$VPS_USER@$VPS_HOST:/files/$name" "$INBOX/$name"; then
-    size=$(wc -c < "$INBOX/$name" | tr -d ' ')
-    echo "✓ 已存到 ~/inbox/$name（$size 字节）"
-    if command -v sha256sum >/dev/null 2>&1; then
-      echo "  SHA-256: $(sha256sum "$INBOX/$name" | awk '{print $1}')"
-    fi
-  else
-    echo "✗ 下载失败：确认 VPS 上 /files/$name 存在，或先跑 getvps 看列表"
-    return 1
+report_one() {
+  f="$INBOX/$1"
+  [ -f "$f" ] || return 0
+  size=$(wc -c < "$f" | tr -d ' ')
+  echo "✓ ~/inbox/$1（$size 字节）"
+  if command -v sha256sum >/dev/null 2>&1; then
+    echo "  SHA-256: $(sha256sum "$f" | awk '{print $1}')"
   fi
 }
 
+fetch_many() {
+  batch=$(mktemp)
+  for n in "$@"; do
+    # sftp batch: `-` before a failing get keeps the batch going.
+    echo "-get -a \"/files/$n\" \"$INBOX/$n\"" >> "$batch"
+  done
+  echo "… 一条连接取 $# 个文件（断点续传已开）"
+  if sftp $SSHOPTS -B 131072 -R 128 -b "$batch" "$VPS_USER@$VPS_HOST" >/dev/null 2>&1; then
+    rm -f "$batch"
+    for n in "$@"; do report_one "$n"; done
+    return 0
+  fi
+  rm -f "$batch"
+  echo "… sftp 批量失败，退回逐个 scp"
+  rc=0
+  for n in "$@"; do
+    if scp $SSHOPTS "$VPS_USER@$VPS_HOST:/files/$n" "$INBOX/$n"; then
+      report_one "$n"
+    else
+      echo "✗ $n 下载失败"; rc=1
+    fi
+  done
+  return $rc
+}
+
+if [ $# -ge 1 ] && [ "$1" = "all" ]; then
+  names=$(list_files) || true
+  [ -n "${names:-}" ] || { echo "（VPS 上没有待取的文件）"; exit 0; }
+  # shellcheck disable=SC2086
+  fetch_many $names
+  exit $?
+fi
+
 if [ $# -ge 1 ]; then
-  fetch_one "$1"
+  fetch_many "$@"
   exit $?
 fi
 
@@ -63,15 +93,16 @@ echo "$names" | while IFS= read -r n; do
   i=$((i+1)); printf "  %2d  %s\n" "$i" "$n"
 done
 
-# Interactive pick only when a real terminal is attached; the agent's
-# non-interactive shells just get the list above.
 if [ -t 0 ]; then
-  printf "输入编号下载（回车跳过）："
+  printf "输入编号下载（all 全取，回车跳过）："
   read -r num || exit 0
-  case "$num" in
-    ''|*[!0-9]*) exit 0 ;;
-  esac
+  if [ "$num" = "all" ]; then
+    # shellcheck disable=SC2086
+    fetch_many $names
+    exit $?
+  fi
+  case "$num" in ''|*[!0-9]*) exit 0 ;; esac
   target=$(echo "$names" | sed -n "${num}p")
-  [ -n "$target" ] && fetch_one "$target"
+  [ -n "$target" ] && fetch_many "$target"
 fi
 exit 0
