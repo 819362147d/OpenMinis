@@ -16,7 +16,7 @@ on:
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-26
     # GitHub 托管 runner 单 job 上限 360 分钟；首次全量构建原生依赖很慢，
     # 给满。后续靠下面的缓存把时间压下来。
     timeout-minutes: 350
