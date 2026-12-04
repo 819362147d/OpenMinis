@@ -775,7 +775,7 @@ enum ThinkingRuleResolver {
         }
 
         if level.isEnabled {
-            if id.contains("gemini-3") {
+            if id.contains("gemini-3") || id.contains("gemini-4") {
                 let geminiLevel: String = switch level {
                 case .off: "minimal"
                 case .low: "low"
@@ -818,7 +818,7 @@ enum ThinkingRuleResolver {
         }
 
         // Thinking off.
-        if id.contains("gemini-3") {
+        if id.contains("gemini-3") || id.contains("gemini-4") {
             // [T-gemini37-flash-minimal-400] "minimal" only for Flash variants that
             // still accept it. gemini-3.7-flash rejects it with 400 INVALID_ARGUMENT
             // (verified via minis-model-use run), so 3.7+ Flash floors at "low" like

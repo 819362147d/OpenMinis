@@ -172,7 +172,7 @@ final class GeminiAgentProvider: AgentProvider {
         // spread further — an older unsigned turn must not drag down a later
         // fully-signed one, which would discard reasoning context that replays
         // perfectly well.
-        let requiresSig = model.id.lowercased().contains("gemini-3")
+        let requiresSig = model.id.lowercased().contains("gemini-3") || model.id.lowercased().contains("gemini-4")
         var unsignedToolCallIds: Set<String> = []
         if requiresSig {
             for msg in messages {

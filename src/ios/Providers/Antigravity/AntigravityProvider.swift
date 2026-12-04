@@ -230,7 +230,7 @@ final class AntigravityProvider: LLMProvider {
             return [:]
         }
 
-        if id.contains("gemini-3") {
+        if id.contains("gemini-3") || id.contains("gemini-4") {
             if id.contains("flash") {
                 return ["thinkingLevel": "minimal"]
             } else {
@@ -250,7 +250,7 @@ final class AntigravityProvider: LLMProvider {
     private func elevatedThinkingConfig(level: ThinkingLevel) -> [String: Any] {
         let id = model.id.lowercased()
         if id.contains("claude") { return [:] }  // Claude uses Anthropic-native thinking
-        if id.contains("gemini-3") {
+        if id.contains("gemini-3") || id.contains("gemini-4") {
             let geminiLevel: String = switch level {
             case .off: "minimal"; case .low: "low"; case .medium: "medium"; case .high, .xhigh, .max, .ultra: "high"
             }

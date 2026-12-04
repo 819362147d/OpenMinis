@@ -132,7 +132,7 @@ final class AntigravityAgentProvider: AgentProvider {
             }
         }
 
-        let requiresSig = model.id.lowercased().contains("gemini-3")
+        let requiresSig = model.id.lowercased().contains("gemini-3") || model.id.lowercased().contains("gemini-4")
         var unsignedToolCallIds: Set<String> = []
         if requiresSig {
             for msg in messages {

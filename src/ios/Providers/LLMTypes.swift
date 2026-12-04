@@ -302,7 +302,24 @@ struct LLMModel: Equatable, Hashable, Identifiable, Sendable, Codable {
         provider: "Google"
     )
 
+    static let gemini4Hydrogen = LLMModel(
+        id: "gemini-4-hydrogen",
+        displayName: "Gemini 4 Hydrogen",
+        provider: "Google",
+        contextWindow: 1_000_000,
+        maxOutputTokens: 65_536
+    )
+
+    static let gemini38Flash = LLMModel(
+        id: "gemini-3.8-flash",
+        displayName: "Gemini 3.8 Flash",
+        provider: "Google",
+        contextWindow: 1_000_000,
+        maxOutputTokens: 65_536
+    )
+
     static let allGemini: [LLMModel] = [
+        .gemini4Hydrogen, .gemini38Flash,
         .gemini31ProPreview, .gemini3ProPreview, .gemini3FlashPreview,
         .gemini25Pro, .gemini25Flash, .gemini25FlashLite,
     ]
