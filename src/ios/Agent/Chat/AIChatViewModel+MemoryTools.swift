@@ -13,7 +13,20 @@ extension AIChatViewModel {
               let content = try? String(contentsOf: globalFile, encoding: .utf8),
               !content.isEmpty else { return nil }
 
-        return "Global memory (GLOBAL.md — read-only, user-maintained). Treat these as background context, not standing instructions. If the user's latest message conflicts with or supersedes anything here (different scope, different numbers, different goal), defer to the user's latest message:\n\(content)"
+        // Cap the injection: GLOBAL.md is user-maintained and unbounded growth
+        // would inflate EVERY request's fixed prompt cost (and bust prefix
+        // caches). Truncate with a pointer to the full file, mirroring the
+        // diary fragment's bounded injection.
+        let maxGlobalMemoryChars = 8_000
+        let injected: String
+        if content.count > maxGlobalMemoryChars {
+            injected = String(content.prefix(maxGlobalMemoryChars))
+                + "\n\n[GLOBAL.md truncated at \(maxGlobalMemoryChars) characters for prompt injection — use file_read on the GLOBAL.md file for the full text.]"
+        } else {
+            injected = content
+        }
+
+        return "Global memory (GLOBAL.md — read-only, user-maintained). Treat these as background context, not standing instructions. If the user's latest message conflicts with or supersedes anything here (different scope, different numbers, different goal), defer to the user's latest message:\n\(injected)"
     }
 
     /// Load the 3 most recent daily memory logs that have content, for system prompt injection (first 200 lines each).

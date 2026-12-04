@@ -680,7 +680,7 @@ final class GeminiProvider: LLMProvider {
         if http.statusCode == 429 {
             throw LLMError.rateLimited
         }
-        let transientStatusCodes: Set<Int> = [500, 502, 503, 504, 529]
+        let transientStatusCodes: Set<Int> = [408, 500, 502, 503, 504, 529]
         if transientStatusCodes.contains(http.statusCode) {
             throw LLMError.transientError(message: "Gemini API error \(http.statusCode): \(body.prefix(200))", statusCode: http.statusCode)
         }
@@ -711,7 +711,7 @@ final class GeminiProvider: LLMProvider {
             #else
             logger.error("Gemini API error \(http.statusCode)")
             #endif
-            let transientStatusCodes: Set<Int> = [500, 502, 503, 504, 529]
+            let transientStatusCodes: Set<Int> = [408, 500, 502, 503, 504, 529]
             if transientStatusCodes.contains(http.statusCode) {
                 throw LLMError.transientError(message: "Gemini API error \(http.statusCode): \(body.prefix(200))", statusCode: http.statusCode)
             }

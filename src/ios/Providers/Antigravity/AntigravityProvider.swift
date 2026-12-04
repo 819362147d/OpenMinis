@@ -3,6 +3,18 @@ import os.log
 
 private let logger = AppLogger(category: "AntigravityProvider")
 
+/// URLSession with a long read timeout for SSE streaming (mirrors Gemini).
+/// URLSession.shared uses a 60-second timeoutIntervalForRequest, which kills
+/// Antigravity streams whenever a thinking model pauses >60s between chunks.
+/// This session gives the server 10 minutes of idle time instead.
+private let antigravityStreamingSession: URLSession = {
+    let config = URLSessionConfiguration.default
+    config.timeoutIntervalForRequest = 600  // 10 minutes
+    let session = URLSession(configuration: config)
+    LLMSessionRegistry.shared.register(session)
+    return session
+}()
+
 /// LLMProvider implementation for Antigravity (Cloud Code) models.
 /// Routes requests through the daily-cloudcode-pa.googleapis.com endpoints
 /// using the Antigravity request envelope format.
@@ -69,7 +81,7 @@ final class AntigravityProvider: LLMProvider {
         logFullRequest(request)
         #endif
 
-        let (bytes, response) = try await URLSession.shared.bytes(for: request)
+        let (bytes, response) = try await antigravityStreamingSession.bytes(for: request)
         try await checkStreamHTTPResponse(response, bytes: bytes)
 
         return AsyncThrowingStream { continuation in
@@ -144,7 +156,7 @@ final class AntigravityProvider: LLMProvider {
         logFullRequest(request)
         #endif
 
-        let (bytes, response) = try await URLSession.shared.bytes(for: request)
+        let (bytes, response) = try await antigravityStreamingSession.bytes(for: request)
         try await checkStreamHTTPResponse(response, bytes: bytes)
 
         return AsyncThrowingStream { continuation in
@@ -230,12 +242,11 @@ final class AntigravityProvider: LLMProvider {
             return [:]
         }
 
-        if id.contains("gemini-3") || id.contains("gemini-4") {
-            if id.contains("flash") {
-                return ["thinkingLevel": "minimal"]
-            } else {
-                return ["thinkingLevel": "low"]
-            }
+        // Gemini models: delegate to the canonical resolver — this local copy
+        // had drifted (no -tts/-image exemption, no 3.7+ Flash minimal floor)
+        // and reproduced 400s the main Gemini path had already fixed.
+        if id.contains("gemini") {
+            return ThinkingRuleResolver.geminiThinkingConfig(modelId: model.id, level: .off)
         }
         if id.contains("2.5-pro") {
             return ["thinkingBudget": 128]
@@ -250,11 +261,8 @@ final class AntigravityProvider: LLMProvider {
     private func elevatedThinkingConfig(level: ThinkingLevel) -> [String: Any] {
         let id = model.id.lowercased()
         if id.contains("claude") { return [:] }  // Claude uses Anthropic-native thinking
-        if id.contains("gemini-3") || id.contains("gemini-4") {
-            let geminiLevel: String = switch level {
-            case .off: "minimal"; case .low: "low"; case .medium: "medium"; case .high, .xhigh, .max, .ultra: "high"
-            }
-            return ["thinkingLevel": geminiLevel, "includeThoughts": true]
+        if id.contains("gemini") {
+            return ThinkingRuleResolver.geminiThinkingConfig(modelId: model.id, level: level)
         }
         if id.contains("2.5-pro") {
             let budget: Int = switch level {
@@ -501,7 +509,7 @@ final class AntigravityProvider: LLMProvider {
         if http.statusCode == 429 {
             throw LLMError.rateLimited
         }
-        let transientStatusCodes: Set<Int> = [500, 502, 503, 504, 529]
+        let transientStatusCodes: Set<Int> = [408, 500, 502, 503, 504, 529]
         if transientStatusCodes.contains(http.statusCode) {
             throw LLMError.transientError(message: "Antigravity API error \(http.statusCode): \(body.prefix(200))", statusCode: http.statusCode)
         }
@@ -531,7 +539,7 @@ final class AntigravityProvider: LLMProvider {
             #else
             logger.error("Antigravity API error \(http.statusCode)")
             #endif
-            let transientStatusCodes: Set<Int> = [500, 502, 503, 504, 529]
+            let transientStatusCodes: Set<Int> = [408, 500, 502, 503, 504, 529]
             if transientStatusCodes.contains(http.statusCode) {
                 throw LLMError.transientError(message: "Antigravity API error \(http.statusCode): \(body.prefix(200))", statusCode: http.statusCode)
             }

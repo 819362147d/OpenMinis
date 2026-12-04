@@ -752,6 +752,18 @@ enum ThinkingRuleResolver {
     ///   • 2.5 Flash Lite — no thinking.
     ///   • unknown — conservative table with a 128 floor when enabled, so a new model id
     ///               never gets the invalid 0 (the df8a823d fallback).
+    /// Whether a Gemini model id belongs to the thinkingLevel family
+    /// (Gemini 3 and later). Parses the major version instead of hardcoding
+    /// one generation per release — the contains("gemini-3") check silently
+    /// missed gemini-4 until fix5, and a contains("gemini-4") check would
+    /// miss gemini-5 the same way.
+    static func geminiUsesThinkingLevel(_ modelId: String) -> Bool {
+        let id = modelId.lowercased()
+        guard let range = id.range(of: #"gemini-(\d+)"#, options: .regularExpression),
+              let major = Int(id[range].dropFirst("gemini-".count)) else { return false }
+        return major >= 3
+    }
+
     static func geminiThinkingConfig(modelId: String, level: ThinkingLevel) -> [String: Any] {
         let id = modelId.lowercased()
 
@@ -775,7 +787,7 @@ enum ThinkingRuleResolver {
         }
 
         if level.isEnabled {
-            if id.contains("gemini-3") || id.contains("gemini-4") {
+            if Self.geminiUsesThinkingLevel(id) {
                 let geminiLevel: String = switch level {
                 case .off: "minimal"
                 case .low: "low"
@@ -818,7 +830,7 @@ enum ThinkingRuleResolver {
         }
 
         // Thinking off.
-        if id.contains("gemini-3") || id.contains("gemini-4") {
+        if Self.geminiUsesThinkingLevel(id) {
             // [T-gemini37-flash-minimal-400] "minimal" only for Flash variants that
             // still accept it. gemini-3.7-flash rejects it with 400 INVALID_ARGUMENT
             // (verified via minis-model-use run), so 3.7+ Flash floors at "low" like

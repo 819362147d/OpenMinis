@@ -2304,7 +2304,7 @@ final class OpenAIProvider: LLMProvider {
         if statusCode == 429 { return .rateLimited }
 
         // Transient server errors: retry same model, do not trigger group fallback.
-        let transientStatusCodes: Set<Int> = [500, 502, 503, 504, 529]
+        let transientStatusCodes: Set<Int> = [408, 500, 502, 503, 504, 529]
         if transientStatusCodes.contains(statusCode) {
             return .transientError(message: "HTTP \(statusCode): \(body.prefix(200))", statusCode: statusCode)
         }

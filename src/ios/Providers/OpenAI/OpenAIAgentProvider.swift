@@ -2734,9 +2734,10 @@ struct ResponsesFunctionCallAssembler {
             notes.append("output_item.done for unannounced item \(itemId); delivering it anyway")
             entry = Pending(callId: callId, name: name, announced: false)
         }
+        guard let entry else { return nil }
         order.removeAll { $0 == itemId }
         completedIds.insert(itemId)
-        return finish(itemId: itemId, entry!, itemArguments: arguments)
+        return finish(itemId: itemId, entry, itemArguments: arguments)
     }
 
     /// `response.completed`: deliver calls whose `output_item.done` never came,
