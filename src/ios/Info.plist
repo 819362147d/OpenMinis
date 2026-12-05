@@ -173,6 +173,7 @@
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>minis</string>
+				<string>minisss</string>
 			</array>
 		</dict>
 		<dict>
@@ -184,6 +185,8 @@
 			</array>
 		</dict>
 	</array>
+	<key>MinisAppGroupID</key>
+	<string></string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>

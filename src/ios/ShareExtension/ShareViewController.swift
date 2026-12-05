@@ -96,12 +96,14 @@ class ShareViewController: UIViewController {
 
     // MARK: - Redirect to main app
 
-    /// Opens `minis://share` through the UIApplication found in the responder
-    /// chain. `done` runs on the main thread once the open reported back, or
-    /// at once when it could not be attempted.
+    /// Opens `minisss://share` through the UIApplication found in the responder
+    /// chain. The `minisss` scheme is registered only by this re-signed build,
+    /// so the share always lands here instead of in the App Store build, which
+    /// also claims `minis`. `done` runs on the main thread once the open
+    /// reported back, or at once when it could not be attempted.
     private func openHostApp(_ done: @escaping () -> Void) {
-        guard let url = URL(string: "minis://share") else {
-            NSLog("[ShareExt] ERROR: Failed to create minis://share URL")
+        guard let url = URL(string: "minisss://share") else {
+            NSLog("[ShareExt] ERROR: Failed to create minisss://share URL")
             done()
             return
         }

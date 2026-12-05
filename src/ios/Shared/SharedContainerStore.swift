@@ -3,7 +3,21 @@ import Foundation
 /// Reads and writes PendingShare data to the App Group shared container.
 /// Compiled into both the main app target and the Share Extension target.
 enum SharedContainerStore {
-    static let appGroupID = "group.com.openminis.app"
+    /// The App Group this build talks to. Defaults to the upstream group,
+    /// which only the original author's provisioning can grant. A re-signed
+    /// build whose own profile carries a *different* group can point the app
+    /// at it by setting `MinisAppGroupID` in Info.plist before signing —
+    /// main app and Share Extension plists must carry the same value, and
+    /// the FileProvider's `NSExtensionFileProviderDocumentGroup` must be set
+    /// to match. Empty/absent keeps the upstream default (and the fallback
+    /// below keeps the app launching when no group is granted at all).
+    static let appGroupID: String = {
+        if let override = Bundle.main.object(forInfoDictionaryKey: "MinisAppGroupID") as? String,
+           !override.isEmpty {
+            return override
+        }
+        return "group.com.openminis.app"
+    }()
 
     private static let pendingShareKey = "pendingShare"
 

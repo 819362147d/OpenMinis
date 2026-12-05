@@ -25,5 +25,7 @@
 		<key>NSExtensionPointIdentifier</key>
 		<string>com.apple.share-services</string>
 	</dict>
+	<key>MinisAppGroupID</key>
+	<string></string>
 </dict>
 </plist>
